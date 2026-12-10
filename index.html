@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exam4 打字练习 — Extegrity-Style Typing Practice</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body { height:100%; font-family:-apple-system,"Helvetica Neue",Arial,sans-serif; }
+
+  /* ===== 启动设置层 ===== */
+  #setup {
+    position:fixed; inset:0; background:#2b2b2b; z-index:100;
+    display:flex; align-items:center; justify-content:center;
+  }
+  #setup .card {
+    background:#f5f5f5; border:1px solid #999; width:430px; padding:28px 32px;
+    box-shadow:0 4px 24px rgba(0,0,0,.5);
+    max-height:92vh; overflow-y:auto;
+  }
+  #setup h1 { font-size:18px; margin-bottom:4px; }
+  #setup .sub { font-size:12px; color:#666; margin-bottom:18px; }
+  #setup label { display:block; font-size:13px; margin:12px 0 4px; color:#333; }
+  #setup input[type=text], #setup input[type=number] {
+    width:100%; padding:6px 8px; font-size:14px; border:1px solid #aaa; background:#fff;
+  }
+  #setup .row { display:flex; align-items:center; gap:8px; margin-top:12px; font-size:13px; }
+  #setup button {
+    margin-top:22px; width:100%; padding:9px; font-size:15px; font-weight:600;
+    background:#1a7a1a; color:#fff; border:none; cursor:pointer;
+  }
+  #setup button:hover { background:#156615; }
+
+  /* 恢复上次练习 */
+  #resumeBox {
+    display:none; border:1px solid #b89a3a; background:#fffbe8;
+    padding:10px 12px; margin-bottom:16px; font-size:12.5px; color:#333;
+  }
+  #resumeBox .rtitle { font-weight:700; margin-bottom:3px; }
+  #resumeBox .rmeta { color:#666; line-height:1.5; }
+  #resumeBox button {
+    margin-top:8px; width:100%; padding:7px; font-size:13.5px; font-weight:600;
+    background:#b8860b; color:#fff; border:none; cursor:pointer;
+  }
+  #resumeBox button:hover { background:#9a710a; }
+  #setupNote { font-size:11px; color:#777; margin-top:12px; line-height:1.5; }
+
+  /* ===== 考试窗口 ===== */
+  #exam { display:none; height:100%; flex-direction:column; background:#fff; }
+
+  /* 标题行 */
+  #titlebar {
+    background:#ececec; border-bottom:1px solid #c8c8c8; padding:2px 10px;
+    font-size:11px; color:#444;
+  }
+  /* 菜单行 */
+  #menubar {
+    background:#fff; border-bottom:1px solid #d0d0d0; padding:3px 6px;
+    font-size:13px; display:flex; gap:2px; user-select:none;
+  }
+  #menubar span { padding:2px 9px; color:#111; cursor:default; border-radius:3px; }
+  #menubar span:hover { background:#e4e4e4; }
+  #menubar span.endexam { color:#8a0000; font-weight:600; }
+  #menubar span.savemenu { color:#0a4d8a; font-weight:600; cursor:pointer; }
+
+  #main { flex:1; display:flex; min-height:0; }
+
+  /* 打字区 */
+  #typewrap { flex:1; display:flex; background:#fff; border-right:4px solid #1a7a1a; position:relative; }
+  #paper {
+    flex:1; border:none; outline:none; resize:none; padding:14px 18px;
+    font-family:"Courier New",Courier,monospace; font-size:15px; line-height:1.55;
+    color:#1a1a1a; background:#fff;
+  }
+  #paper[readonly] { background:#f4f4f4; color:#888; }
+
+  /* 暂停遮罩 */
+  #pauseVeil {
+    display:none; position:absolute; inset:0; z-index:5;
+    background:rgba(40,40,40,.55); backdrop-filter:blur(2px);
+    align-items:center; justify-content:center; cursor:pointer;
+  }
+  #pauseVeil .pbox {
+    background:#fff; border:2px solid #f0c040; padding:18px 30px; text-align:center;
+    box-shadow:0 4px 18px rgba(0,0,0,.4);
+  }
+  #pauseVeil .pbox .big { font-size:20px; font-weight:800; color:#8a6d00; letter-spacing:2px; }
+  #pauseVeil .pbox .small { font-size:12px; color:#555; margin-top:6px; }
+
+  /* 保存提示 */
+  #saveFlash {
+    position:absolute; top:8px; right:12px; z-index:6; display:none;
+    background:#1a7a1a; color:#fff; font-size:11.5px; padding:3px 10px;
+    border-radius:3px; opacity:.95;
+  }
+
+  /* 黑色侧边栏 */
+  #sidebar {
+    width:205px; background:#000; color:#e8e8e8; padding:10px 12px;
+    display:flex; flex-direction:column; font-size:12px; overflow-y:auto;
+  }
+  #nowtime { font-size:13px; }
+  #camera { color:#999; margin-top:2px; }
+  #logo {
+    font-size:30px; font-weight:800; letter-spacing:1px; margin:16px 0 4px;
+    color:#fff; font-family:Arial Black,Arial,sans-serif;
+  }
+  #logo small { font-size:11px; font-weight:400; vertical-align:super; }
+  #instinfo { line-height:1.5; color:#ddd; margin-bottom:6px; }
+  #instinfo .mode { font-weight:700; color:#fff; }
+  .statline {
+    display:flex; justify-content:space-between; margin-top:12px;
+    font-size:13px; color:#fff;
+  }
+  .statline .val { font-family:"Courier New",monospace; }
+  #timerVal.warning { color:#ff5a5a; }
+  #timerVal.paused { color:#f0c040; }
+  #btnPause { display:none; }
+  #btnPause.on::before { background:#f0c040; }
+  .sidebtn {
+    margin-top:9px; display:flex; align-items:center; gap:7px; cursor:pointer;
+    color:#fff; font-size:12.5px; user-select:none; padding:1px 0;
+  }
+  .sidebtn::before {
+    content:""; width:13px; height:13px; background:#fff; display:inline-block;
+    border:1px solid #888; flex:none;
+  }
+  .sidebtn:active::before { background:#1a7a1a; }
+
+  /* 字数统计表 */
+  #docstats { margin-top:8px; border:1px solid #ddd; display:none; }
+  #docstats table { width:100%; border-collapse:collapse; font-size:12px; }
+  #docstats th, #docstats td {
+    border:1px solid #ccc; padding:2px 5px; text-align:center; color:#111; background:#fff;
+  }
+  #docstats thead th { background:#e8e8e8; font-weight:600; }
+  #docstats td:first-child { background:#f0f0f0; color:#111; text-align:left; padding-left:6px; }
+  #docstats tr.total td { font-weight:700; }
+
+  #sidefill { flex:1; }
+  #extegrity { font-size:15px; font-weight:800; color:#777; letter-spacing:2px; margin:14px 0 6px; }
+  #copyright { font-size:9.5px; color:#888; line-height:1.4; }
+  #sysline { display:flex; align-items:center; gap:6px; margin-top:6px; color:#bbb; font-size:11px; }
+  #sysline .power { color:#1a7a1a; font-size:14px; }
+</style>
+</head>
+<body>
+
+<div id="setup">
+  <div class="card">
+    <h1>Exam4 打字练习</h1>
+    <div class="sub">界面复刻 Extegrity Exam4 答题窗口,仅供练习使用</div>
+
+    <div id="resumeBox">
+      <div class="rtitle">发现上次未完成的练习</div>
+      <div class="rmeta" id="resumeMeta"></div>
+      <button id="resumeBtn" type="button">继续上次练习</button>
+    </div>
+
+    <label>考试名称(显示在侧边栏)</label>
+    <input type="text" id="cfgCourse" value="PCLL8050 Criminal Litigation — Practice Exam">
+    <label>倒计时(分钟,0 = 不计时)</label>
+    <input type="number" id="cfgMinutes" value="180" min="0" max="600">
+    <div class="row">
+      <input type="checkbox" id="cfgBlockPaste" checked style="width:auto">
+      <label for="cfgBlockPaste" style="margin:0">禁止粘贴(模拟真实考试,只能逐字手打)</label>
+    </div>
+    <button id="beginBtn">Begin Exam</button>
+    <div id="setupNote">练习进度会随时自动保存在本浏览器,意外关闭也不丢;换电脑或清除浏览器数据后消失。菜单行 Save 可导出 .txt 备份。</div>
+  </div>
+</div>
+
+<div id="exam">
+  <div id="titlebar">Extegrity Exam4*</div>
+  <div id="menubar">
+    <span class="endexam" id="menuEnd">End Exam</span>
+    <span class="savemenu" id="menuSave">Save</span>
+    <span>Edit</span><span>Format</span><span>Exam Info</span>
+    <span>Multiple Choice</span><span>Tools</span><span>Help</span>
+  </div>
+  <div id="main">
+    <div id="typewrap">
+      <textarea id="paper" spellcheck="false"></textarea>
+      <div id="pauseVeil">
+        <div class="pbox">
+          <div class="big">⏸ PAUSED</div>
+          <div class="small">计时已暂停,打字区已锁定<br>点击此处或右侧 Resume Timer 继续</div>
+        </div>
+      </div>
+      <div id="saveFlash">✓ 已自动保存</div>
+    </div>
+    <div id="sidebar">
+      <div id="nowtime">--:--</div>
+      <div id="camera">Camera: N/A</div>
+      <div id="logo">exam<small>4</small></div>
+      <div id="instinfo">
+        <div id="instCourse">Practice Exam</div>
+        <div>Release &gt; 21.1</div>
+        <div class="mode">CLOSED Exam Mode</div>
+      </div>
+      <div class="statline"><span>Timer</span><span class="val" id="timerVal">00:00</span></div>
+      <div class="sidebtn" id="btnPause">Pause Timer</div>
+      <div class="statline"><span>Estimated Pages:</span><span class="val" id="pagesVal">0.0</span></div>
+      <div class="sidebtn" id="btnSep">Insert Answer Separator</div>
+      <div class="sidebtn" id="btnStats">Show/Hide Doc Stats</div>
+      <div id="docstats">
+        <table>
+          <thead><tr><th></th><th>Words</th><th>Lines</th></tr></thead>
+          <tbody id="statsBody"></tbody>
+        </table>
+      </div>
+      <div id="sidefill"></div>
+      <div id="extegrity">EXTEGRITY</div>
+      <div id="copyright">© Extegrity, Inc.<br>All rights reserved.</div>
+      <div id="sysline"><span class="power">⏻</span><span>macOS</span></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var paper = document.getElementById('paper');
+  var statsBody = document.getElementById('statsBody');
+  var docstats = document.getElementById('docstats');
+  var pauseVeil = document.getElementById('pauseVeil');
+  var statsVisible = false;
+  var remaining = 0, timerId = null, blockPaste = true, paused = false;
+  var examActive = false, hasTimer = false;
+  var btnPause = document.getElementById('btnPause');
+
+  var SAVE_KEY = 'exam4practice.session.v1';
+  var saveDebounce = null, flashId = null;
+
+  /* ============ 保存 / 恢复 ============ */
+  function saveSession(){
+    if (!examActive) return;
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify({
+        text: paper.value,
+        remaining: remaining,
+        hasTimer: hasTimer,
+        course: document.getElementById('instCourse').textContent,
+        minutes: document.getElementById('cfgMinutes').value,
+        blockPaste: blockPaste,
+        savedAt: Date.now()
+      }));
+      var f = document.getElementById('saveFlash');
+      f.style.display = 'block';
+      if (flashId) clearTimeout(flashId);
+      flashId = setTimeout(function(){ f.style.display = 'none'; }, 900);
+    } catch (e) { /* 存储满或隐私模式,静默失败不影响练习 */ }
+  }
+  function saveSessionQuiet(){
+    if (!examActive) return;
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify({
+        text: paper.value,
+        remaining: remaining,
+        hasTimer: hasTimer,
+        course: document.getElementById('instCourse').textContent,
+        minutes: document.getElementById('cfgMinutes').value,
+        blockPaste: blockPaste,
+        savedAt: Date.now()
+      }));
+    } catch (e) {}
+  }
+  function debounceSave(){
+    if (saveDebounce) clearTimeout(saveDebounce);
+    saveDebounce = setTimeout(saveSessionQuiet, 800);
+  }
+  function loadSession(){
+    try {
+      var raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return null;
+      var s = JSON.parse(raw);
+      if (!s || typeof s.text !== 'string') return null;
+      return s;
+    } catch (e) { return null; }
+  }
+  function clearSession(){
+    try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+  }
+  function countWordsStr(str){
+    var t = str.trim();
+    if (!t) return 0;
+    return t.split(/\s+/).filter(function(x){ return x.length > 0; }).length;
+  }
+
+  /* 启动页:若存在存档则显示恢复框 */
+  function refreshResumeBox(){
+    var s = loadSession();
+    var box = document.getElementById('resumeBox');
+    if (!s || s.text.trim().length === 0) { box.style.display = 'none'; return; }
+    var d = new Date(s.savedAt || Date.now());
+    var when = (d.getMonth()+1) + '月' + d.getDate() + '日 ' +
+               d.getHours() + ':' + ('0'+d.getMinutes()).slice(-2);
+    var mins = Math.floor((s.remaining || 0) / 60);
+    var meta = '保存于 ' + when + ' · 已打约 ' + countWordsStr(s.text) + ' 词';
+    if (s.hasTimer) meta += ' · 剩余 ' + mins + ' 分钟';
+    document.getElementById('resumeMeta').textContent = meta;
+    box.style.display = 'block';
+  }
+  refreshResumeBox();
+
+  function enterExam(course, mins, pasteBlocked, text, remainSecs){
+    blockPaste = pasteBlocked;
+    hasTimer = mins > 0;
+    document.getElementById('instCourse').textContent = course;
+    document.getElementById('setup').style.display = 'none';
+    document.getElementById('exam').style.display = 'flex';
+    examActive = true;
+    paper.value = text;
+    paper.focus();
+    paper.selectionStart = paper.selectionEnd = paper.value.length;
+    if (timerId) { clearInterval(timerId); timerId = null; }
+    if (hasTimer) {
+      remaining = remainSecs;
+      timerId = setInterval(tick, 1000);
+      renderTimer();
+    } else {
+      remaining = 0;
+    }
+    setPaused(false);
+    btnPause.style.display = hasTimer ? 'flex' : 'none';
+    updateStats();
+  }
+
+  /* ---- 新练习 ---- */
+  document.getElementById('beginBtn').addEventListener('click', function(){
+    var existing = loadSession();
+    if (existing && existing.text.trim().length > 0) {
+      if (!confirm('开始新练习将清除上次保存的进度。\n\n确定开始新练习?(旧进度会丢失,如需保留请先恢复后导出)')) return;
+    }
+    clearSession();
+    var course = document.getElementById('cfgCourse').value || 'Practice Exam';
+    var mins = parseInt(document.getElementById('cfgMinutes').value, 10) || 0;
+    var bp = document.getElementById('cfgBlockPaste').checked;
+    enterExam(course, mins, bp, 'Answer-to-Question-_1_\n\n', mins * 60);
+    saveSessionQuiet();
+  });
+
+  /* ---- 恢复上次 ---- */
+  document.getElementById('resumeBtn').addEventListener('click', function(){
+    var s = loadSession();
+    if (!s) { refreshResumeBox(); return; }
+    document.getElementById('cfgCourse').value = s.course || 'Practice Exam';
+    document.getElementById('cfgMinutes').value = s.minutes || 0;
+    document.getElementById('cfgBlockPaste').checked = s.blockPaste !== false;
+    enterExam(s.course || 'Practice Exam',
+              s.hasTimer ? (parseInt(s.minutes,10) || 1) : 0,
+              s.blockPaste !== false,
+              s.text,
+              s.hasTimer ? (s.remaining || 0) : 0);
+  });
+
+  /* ---- 禁止粘贴 ---- */
+  paper.addEventListener('paste', function(e){
+    if (blockPaste) e.preventDefault();
+  });
+
+  /* ---- 时钟 ---- */
+  function fmt12(d){
+    var h = d.getHours(), m = d.getMinutes();
+    var ap = h >= 12 ? 'pm' : 'am'; h = h % 12 || 12;
+    return h + ':' + (m < 10 ? '0' : '') + m + ' ' + ap;
+  }
+  setInterval(function(){
+    document.getElementById('nowtime').textContent = fmt12(new Date());
+  }, 1000);
+  document.getElementById('nowtime').textContent = fmt12(new Date());
+
+  /* ---- 倒计时 ---- */
+  function tick(){
+    if (paused) return;
+    if (remaining > 0) remaining--;
+    renderTimer();
+    if (remaining % 10 === 0) saveSessionQuiet();
+  }
+  function renderTimer(){
+    var m = Math.floor(remaining / 60), s = remaining % 60;
+    var tv = document.getElementById('timerVal');
+    tv.textContent = (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+    tv.classList.toggle('warning', remaining <= 300 && !paused);
+    tv.classList.toggle('paused', paused);
+  }
+
+  /* ---- 暂停／继续 ---- */
+  function setPaused(p){
+    paused = p;
+    paper.readOnly = p;
+    pauseVeil.style.display = p ? 'flex' : 'none';
+    btnPause.textContent = p ? 'Resume Timer' : 'Pause Timer';
+    btnPause.classList.toggle('on', p);
+    renderTimer();
+    if (!p) paper.focus();
+  }
+  btnPause.addEventListener('click', function(){
+    setPaused(!paused);
+    saveSessionQuiet();
+  });
+  pauseVeil.addEventListener('click', function(){
+    setPaused(false);
+    saveSessionQuiet();
+  });
+
+  /* ---- 字数统计 ---- */
+  function countWords(str){
+    var w = str.trim().split(/\s+/).filter(function(x){ return x.length > 0; });
+    return str.trim().length === 0 ? 0 : w.length;
+  }
+  function countLines(str){
+    return str.split('\n').filter(function(l){ return l.trim().length > 0; }).length;
+  }
+  function updateStats(){
+    var text = paper.value;
+    var parts = text.split(/^Answer-to-Question-_\d+_\s*$/m);
+    if (parts.length > 1 && parts[0].trim() === '') parts.shift();
+    var sections = [];
+    for (var i = 0; i < parts.length; i++) {
+      var body = parts[i]
+        .split('\n')
+        .filter(function(l){
+          return !/^-+(DO-NOT-EDIT-THIS-DIVIDER)?-*\s*$/.test(l.trim());
+        })
+        .join('\n');
+      sections.push(body);
+    }
+    var totalW = 0, totalL = 0, rows = '';
+    sections.forEach(function(sec, idx){
+      var w = countWords(sec), l = countLines(sec);
+      totalW += w; totalL += l;
+      rows += '<tr><td>' + (idx + 1) + '</td><td>' + w + '</td><td>' + l + '</td></tr>';
+    });
+    rows += '<tr class="total"><td>Total</td><td>' + totalW + '</td><td>' + totalL + '</td></tr>';
+    statsBody.innerHTML = rows;
+    var lines = text.split('\n').length;
+    document.getElementById('pagesVal').textContent = (lines / 30).toFixed(1);
+  }
+  paper.addEventListener('input', function(){
+    updateStats();
+    debounceSave();
+  });
+
+  /* ---- 插入答案分隔符 ---- */
+  document.getElementById('btnSep').addEventListener('click', function(){
+    var existing = (paper.value.match(/^Answer-to-Question-_\d+_\s*$/gm) || []).length;
+    var n = existing + 1;
+    var block = '---------DO-NOT-EDIT-THIS-DIVIDER---------\n' +
+                '------------------------------------------\n\n' +
+                'Answer-to-Question-_' + n + '_\n\n';
+    var pos = paper.selectionStart;
+    var before = paper.value.slice(0, pos);
+    var after = paper.value.slice(pos);
+    if (before.length > 0 && !before.endsWith('\n\n')) {
+      block = (before.endsWith('\n') ? '\n' : '\n\n') + block;
+    }
+    paper.value = before + block + after;
+    var np = (before + block).length;
+    paper.selectionStart = paper.selectionEnd = np;
+    paper.focus();
+    updateStats();
+    saveSessionQuiet();
+  });
+
+  /* ---- 统计表显隐 ---- */
+  document.getElementById('btnStats').addEventListener('click', function(){
+    statsVisible = !statsVisible;
+    docstats.style.display = statsVisible ? 'block' : 'none';
+  });
+
+  /* ---- Save:导出练习文本 ---- */
+  document.getElementById('menuSave').addEventListener('click', function(){
+    saveSession();
+    var blob = new Blob([paper.value], { type:'text/plain;charset=utf-8' });
+    var a = document.createElement('a');
+    var d = new Date();
+    a.href = URL.createObjectURL(blob);
+    a.download = 'exam4-practice-' + d.getFullYear() + (d.getMonth()+1) + d.getDate() +
+                 '-' + d.getHours() + ('0'+d.getMinutes()).slice(-2) + '.txt';
+    a.click();
+  });
+
+  /* ---- End Exam ---- */
+  document.getElementById('menuEnd').addEventListener('click', function(){
+    saveSessionQuiet();
+    if (confirm('End the exam?\n\n进度已自动保存在本浏览器,下次打开可继续。\n如需备份请先用 Save 导出 .txt。确定结束并返回设置页?')) {
+      if (timerId) clearInterval(timerId);
+      timerId = null;
+      setPaused(false);
+      examActive = false;
+      document.getElementById('exam').style.display = 'none';
+      document.getElementById('setup').style.display = 'flex';
+      refreshResumeBox();
+    }
+  });
+
+  /* ---- 关闭页面前兜底保存 ---- */
+  window.addEventListener('beforeunload', saveSessionQuiet);
+  document.addEventListener('visibilitychange', function(){
+    if (document.hidden) saveSessionQuiet();
+  });
+})();
+</script>
+</body>
+</html>
