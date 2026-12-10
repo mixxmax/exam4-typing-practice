@@ -210,11 +210,11 @@
       <label for="cfgBlockPaste" style="margin:0">禁止粘贴(模拟真实考试,只能逐字手打)</label>
     </div>
     <label>往届题目／参考文本(可选,练习时显示在左侧面板)</label>
-    <textarea id="cfgPaperText" placeholder="粘贴题目或范文文本…"></textarea>
+    <textarea id="cfgPaperText" placeholder="粘贴题目或范文文本…(也可以直接导入 .docx)"></textarea>
     <div id="matRowBtns">
       <div class="minibtn" id="btnAddPaste">＋ 加入上方粘贴文本</div>
-      <div class="minibtn" id="btnPickFiles">＋ 导入 .txt / .md 文件</div>
-      <input type="file" id="filePick" accept=".txt,.md,.text" multiple style="display:none">
+      <div class="minibtn" id="btnPickFiles">＋ 导入 .docx / .txt / .md</div>
+      <input type="file" id="filePick" accept=".txt,.md,.text,.docx" multiple style="display:none">
     </div>
     <div id="matChips"></div>
     <button id="beginBtn">Begin Exam</button>
@@ -274,6 +274,7 @@
   </div>
 </div>
 
+<script src="mammoth.browser.min.js"></script>
 <script>
 (function(){
   var paper = document.getElementById('paper');
@@ -327,9 +328,27 @@
   document.getElementById('filePick').addEventListener('change', function(e){
     var files = Array.prototype.slice.call(e.target.files);
     files.forEach(function(f){
-      var r = new FileReader();
-      r.onload = function(){ addMaterial(f.name.replace(/\.(txt|md|text)$/i,''), String(r.result || '')); };
-      r.readAsText(f);
+      var base = f.name.replace(/\.(txt|md|text|docx|doc)$/i,'');
+      if (/\.docx$/i.test(f.name)) {
+        var r = new FileReader();
+        r.onload = function(){
+          if (typeof mammoth === 'undefined') { alert('docx 解析组件未加载,请检查网络后刷新'); return; }
+          mammoth.extractRawText({ arrayBuffer: r.result }).then(function(res){
+            if (res.value && res.value.trim()) {
+              addMaterial(base, res.value);
+            } else {
+              alert('「' + f.name + '」未能提取到文字内容');
+            }
+          }).catch(function(){ alert('「' + f.name + '」解析失败,文件可能损坏'); });
+        };
+        r.readAsArrayBuffer(f);
+      } else if (/\.doc$/i.test(f.name)) {
+        alert('「' + f.name + '」是老式 .doc 格式,浏览器无法直接解析。\n请用 Word 打开另存为 .docx,或直接把文字复制粘贴到上方文本框。');
+      } else {
+        var r2 = new FileReader();
+        r2.onload = function(){ addMaterial(base, String(r2.result || '')); };
+        r2.readAsText(f);
+      }
     });
     e.target.value = '';
   });
