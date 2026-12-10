@@ -45,6 +45,47 @@
   #resumeBox button:hover { background:#9a710a; }
   #setupNote { font-size:11px; color:#777; margin-top:12px; line-height:1.5; }
 
+  /* 材料导入(启动页) */
+  #cfgPaperText {
+    width:100%; height:74px; padding:6px 8px; font-size:12px; border:1px solid #aaa;
+    background:#fff; font-family:"Courier New",monospace; resize:vertical;
+  }
+  #matRowBtns { display:flex; gap:8px; margin-top:6px; }
+  .minibtn {
+    flex:1; padding:5px 0; font-size:12px; background:#e4e4e4; border:1px solid #aaa;
+    cursor:pointer; text-align:center; color:#222;
+  }
+  .minibtn:hover { background:#d4d4d4; }
+  #matChips { margin-top:8px; display:flex; flex-wrap:wrap; gap:5px; }
+  .matChip {
+    display:inline-flex; align-items:center; gap:5px; font-size:11.5px;
+    background:#dde8dd; border:1px solid #9cbe9c; padding:2px 4px 2px 8px; color:#1a3a1a;
+  }
+  .matChip b { cursor:pointer; color:#8a0000; font-weight:700; padding:0 3px; }
+
+  /* 题目面板(考试窗口左侧) */
+  #paperpane {
+    display:none; width:38%; min-width:220px; background:#fdfcf7;
+    border-right:1px solid #c8c8c8; flex-direction:column; min-height:0;
+  }
+  #paperpane.on { display:flex; }
+  #papertabs {
+    display:flex; flex-wrap:wrap; gap:2px; background:#eceae0; border-bottom:1px solid #ccc;
+    padding:3px 4px 0; font-size:12px; user-select:none;
+  }
+  #papertabs span {
+    padding:3px 10px; cursor:pointer; border:1px solid transparent; border-bottom:none;
+    color:#444; border-radius:4px 4px 0 0; max-width:150px; overflow:hidden;
+    text-overflow:ellipsis; white-space:nowrap;
+  }
+  #papertabs span.active { background:#fdfcf7; border-color:#ccc; color:#000; font-weight:600; }
+  #paperview {
+    flex:1; overflow-y:auto; padding:12px 16px; font-size:13px; line-height:1.6;
+    white-space:pre-wrap; word-break:break-word; color:#222;
+    font-family:"Courier New",Courier,monospace; user-select:text;
+  }
+  #paperview .emptyhint { color:#999; font-family:-apple-system,sans-serif; }
+
   /* ===== 考试窗口 ===== */
   #exam { display:none; height:100%; flex-direction:column; background:#fff; }
 
@@ -165,6 +206,14 @@
       <input type="checkbox" id="cfgBlockPaste" checked style="width:auto">
       <label for="cfgBlockPaste" style="margin:0">禁止粘贴(模拟真实考试,只能逐字手打)</label>
     </div>
+    <label>往届题目／参考文本(可选,练习时显示在左侧面板)</label>
+    <textarea id="cfgPaperText" placeholder="粘贴题目或范文文本…"></textarea>
+    <div id="matRowBtns">
+      <div class="minibtn" id="btnAddPaste">＋ 加入上方粘贴文本</div>
+      <div class="minibtn" id="btnPickFiles">＋ 导入 .txt / .md 文件</div>
+      <input type="file" id="filePick" accept=".txt,.md,.text" multiple style="display:none">
+    </div>
+    <div id="matChips"></div>
     <button id="beginBtn">Begin Exam</button>
     <div id="setupNote">练习进度会随时自动保存在本浏览器,意外关闭也不丢;换电脑或清除浏览器数据后消失。菜单行 Save 可导出 .txt 备份。</div>
   </div>
@@ -179,6 +228,10 @@
     <span>Multiple Choice</span><span>Tools</span><span>Help</span>
   </div>
   <div id="main">
+    <div id="paperpane">
+      <div id="papertabs"></div>
+      <div id="paperview"></div>
+    </div>
     <div id="typewrap">
       <textarea id="paper" spellcheck="false"></textarea>
       <div id="pauseVeil">
@@ -202,6 +255,7 @@
       <div class="sidebtn" id="btnPause">Pause Timer</div>
       <div class="statline"><span>Estimated Pages:</span><span class="val" id="pagesVal">0.0</span></div>
       <div class="sidebtn" id="btnSep">Insert Answer Separator</div>
+      <div class="sidebtn" id="btnPaper" style="display:none">Show/Hide Paper</div>
       <div class="sidebtn" id="btnStats">Show/Hide Doc Stats</div>
       <div id="docstats">
         <table>
@@ -231,6 +285,87 @@
   var SAVE_KEY = 'exam4practice.session.v1';
   var saveDebounce = null, flashId = null;
 
+  /* ============ 题目材料导入 ============ */
+  var materials = [];      /* [{name, text}] */
+  var activeTab = 0;
+
+  function esc(t){
+    return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+  function renderChips(){
+    var box = document.getElementById('matChips');
+    box.innerHTML = materials.map(function(m, i){
+      return '<span class="matChip">' + esc(m.name) +
+             ' (' + m.text.length + '字)<b data-i="' + i + '" title="移除">×</b></span>';
+    }).join('');
+    box.querySelectorAll('b').forEach(function(b){
+      b.addEventListener('click', function(){
+        materials.splice(parseInt(b.dataset.i, 10), 1);
+        renderChips();
+      });
+    });
+  }
+  function addMaterial(name, text){
+    if (!text || !text.trim()) return;
+    materials.push({ name: name, text: text });
+    renderChips();
+  }
+  document.getElementById('btnAddPaste').addEventListener('click', function(){
+    var ta = document.getElementById('cfgPaperText');
+    var t = ta.value;
+    if (!t.trim()) return;
+    var firstLine = t.trim().split('\n')[0].trim().slice(0, 24) || '粘贴文本';
+    addMaterial(firstLine, t);
+    ta.value = '';
+  });
+  document.getElementById('btnPickFiles').addEventListener('click', function(){
+    document.getElementById('filePick').click();
+  });
+  document.getElementById('filePick').addEventListener('change', function(e){
+    var files = Array.prototype.slice.call(e.target.files);
+    files.forEach(function(f){
+      var r = new FileReader();
+      r.onload = function(){ addMaterial(f.name.replace(/\.(txt|md|text)$/i,''), String(r.result || '')); };
+      r.readAsText(f);
+    });
+    e.target.value = '';
+  });
+
+  /* 考试窗口内的题目面板 */
+  function renderPaperTabs(){
+    var tabs = document.getElementById('papertabs');
+    if (!materials.length) { tabs.innerHTML = ''; return; }
+    if (activeTab >= materials.length) activeTab = 0;
+    tabs.innerHTML = materials.map(function(m, i){
+      return '<span data-i="' + i + '" class="' + (i === activeTab ? 'active' : '') +
+             '" title="' + esc(m.name) + '">' + esc(m.name) + '</span>';
+    }).join('');
+    tabs.querySelectorAll('span').forEach(function(sp){
+      sp.addEventListener('click', function(){
+        activeTab = parseInt(sp.dataset.i, 10);
+        renderPaperTabs();
+        renderPaperView();
+      });
+    });
+  }
+  function renderPaperView(){
+    var v = document.getElementById('paperview');
+    if (!materials.length) {
+      v.innerHTML = '<span class="emptyhint">(未导入题目材料)</span>';
+      return;
+    }
+    v.textContent = materials[activeTab].text;
+  }
+  var paperPaneOn = false;
+  function setPaperPane(on){
+    paperPaneOn = on;
+    document.getElementById('paperpane').classList.toggle('on', on);
+    if (on) { renderPaperTabs(); renderPaperView(); }
+  }
+  document.getElementById('btnPaper').addEventListener('click', function(){
+    setPaperPane(!paperPaneOn);
+  });
+
   /* ============ 保存 / 恢复 ============ */
   function saveSession(){
     if (!examActive) return;
@@ -242,6 +377,7 @@
         course: document.getElementById('instCourse').textContent,
         minutes: document.getElementById('cfgMinutes').value,
         blockPaste: blockPaste,
+        materials: materials,
         savedAt: Date.now()
       }));
       var f = document.getElementById('saveFlash');
@@ -260,6 +396,7 @@
         course: document.getElementById('instCourse').textContent,
         minutes: document.getElementById('cfgMinutes').value,
         blockPaste: blockPaste,
+        materials: materials,
         savedAt: Date.now()
       }));
     } catch (e) {}
@@ -322,6 +459,8 @@
     }
     setPaused(false);
     btnPause.style.display = hasTimer ? 'flex' : 'none';
+    document.getElementById('btnPaper').style.display = materials.length ? 'flex' : 'none';
+    setPaperPane(materials.length > 0);
     updateStats();
   }
 
@@ -346,6 +485,8 @@
     document.getElementById('cfgCourse').value = s.course || 'Practice Exam';
     document.getElementById('cfgMinutes').value = s.minutes || 0;
     document.getElementById('cfgBlockPaste').checked = s.blockPaste !== false;
+    materials = Array.isArray(s.materials) ? s.materials : materials;
+    renderChips();
     enterExam(s.course || 'Practice Exam',
               s.hasTimer ? (parseInt(s.minutes,10) || 1) : 0,
               s.blockPaste !== false,
